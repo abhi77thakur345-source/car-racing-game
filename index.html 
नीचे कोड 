@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Highway Racing Pro</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080d18;color:white;
+ font-family:Arial;text-align:center;
+}
+h2{color:#00e5ff;margin:12px}
+#hud{
+ display:flex;justify-content:space-around;
+ padding:10px;font-size:17px;color:#00e5ff;
+}
+canvas{
+ display:block;margin:auto;
+ width:min(94vw,400px);
+ height:auto;border:3px solid #00e5ff;
+ border-radius:14px;
+ background:#222;
+}
+.controls{margin:12px}
+button{
+ border:0;border-radius:12px;padding:14px 25px;
+ margin:5px;background:#00bcd4;
+ color:#001018;font-size:19px;font-weight:bold;
+}
+#overlay{
+ position:fixed;inset:0;background:#000b;
+ display:flex;align-items:center;justify-content:center;
+}
+.panel{
+ background:#101e32;border:2px solid #00e5ff;
+ border-radius:20px;padding:25px;width:85%;max-width:330px;
+}
+.panel h1{color:#00e5ff}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<h2>🏎️ HIGHWAY RACING PRO</h2>
+
+<div id="hud">
+ <span>🏆 Score: <b id="score">0</b></span>
+ <span>⭐ Best: <b id="best">0</b></span>
+</div>
+
+<canvas id="game" width="360" height="560"></canvas>
+
+<div class="controls">
+ <button id="left">⬅ LEFT</button>
+ <button id="right">RIGHT ➡</button>
+</div>
+
+<div id="overlay">
+ <div class="panel">
+  <h1>🏎️ RACING PRO</h1>
+  <p>Dodge the traffic and beat your high score!</p>
+  <button onclick="startGame()">START GAME</button>
+ </div>
+</div>
+
+<script>
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+const scoreEl=document.getElementById("score");
+const bestEl=document.getElementById("best");
+const overlay=document.getElementById("overlay");
+
+let x=165,traffic=[],score=0,speed=4;
+let running=false,frame=0;
+let best=Number(localStorage.getItem("racingBest")||0);
+bestEl.textContent=best;
+
+function car(x,y,color){
+ ctx.fillStyle="#050505";
+ ctx.fillRect(x-3,y+8,7,18);
+ ctx.fillRect(x+26,y+8,7,18);
+ ctx.fillRect(x-3,y+37,7,18);
+ ctx.fillRect(x+26,y+37,7,18);
+
+ ctx.fillStyle=color;
+ ctx.beginPath();
+ ctx.roundRect(x,y,30,58,8);
+ ctx.fill();
+
+ ctx.fillStyle="#b9f5ff";
+ ctx.fillRect(x+5,y+9,20,13);
+ ctx.fillStyle="#fff";
+ ctx.fillRect(x+5,y+2,6,4);
+ ctx.fillRect(x+19,y+2,6,4);
+ ctx.fillStyle="#ff3030";
+ ctx.fillRect(x+5,y+51,6,5);
+ ctx.fillRect(x+19,y+51,6,5);
+}
+
+function road(){
+ ctx.fillStyle="#17451e";
+ ctx.fillRect(0,0,360,560);
+ ctx.fillStyle="#30343c";
+ ctx.fillRect(30,0,300,560);
+ ctx.fillStyle="#fff";
+ ctx.fillRect(32,0,4,560);
+ ctx.fillRect(324,0,4,560);
+
+ for(let y=-60;y<560;y+=90){
+  let pos=(y+frame*speed)%650;
+  ctx.fillRect(130,pos,5,42);
+  ctx.fillRect(225,pos,5,42);
+ }
+}
+
+function startGame(){
+ x=165;traffic=[];score=0;speed=4;
+ frame=0;running=true;
+ overlay.classList.add("hidden");
+ loop();
+}
+
+function endGame(){
+ running=false;
+ if(score>best){
+  best=score;
+  localStorage.setItem("racingBest",best);
+  bestEl.textContent=best;
+ }
+ overlay.innerHTML=`
+ <div class="panel">
+ <h1>💥 GAME OVER</h1>
+ <h2>Score: ${score}</h2>
+ <p>Best Score: ${best}</p>
+ <button onclick="startGame()">PLAY AGAIN</button>
+ </div>`;
+ overlay.classList.remove("hidden");
+}
+
+function loop(){
+ if(!running)return;
+ frame++;
+
+ road();
+
+ if(frame%65===0){
+  let lanes=[65,165,265];
+  traffic.push({
+   x:lanes[Math.floor(Math.random()*3)],
+   y:-65,
+   color:["#ff3030","#ffb000","#bd65ff"][Math.floor(Math.random()*3)]
+  });
+ }
+
+ traffic.forEach(t=>{
+  t.y+=speed;
+  car(t.x,t.y,t.color);
+ });
+
+ traffic=traffic.filter(t=>t.y<580);
+
+ car(x,470,"#008cff");
+
+ for(let t of traffic){
+  if(t.y+58>470 && t.y<528 &&
+     x<t.x+30 && x+30>t.x){
+    endGame();return;
+  }
+ }
+
+ score=Math.floor(frame/12);
+ speed=4+Math.min(5,score/40);
+ scoreEl.textContent=score;
+
+ requestAnimationFrame(loop);
+}
+
+function move(dir){
+ if(running)x=Math.max(40,Math.min(290,x+dir*30));
+}
+
+document.getElementById("left").addEventListener("pointerdown",()=>move(-1));
+document.getElementById("right").addEventListener("pointerdown",()=>move(1));
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")move(-1);
+ if(e.key==="ArrowRight")move(1);
+});
+</script>
+</body>
+</html>
